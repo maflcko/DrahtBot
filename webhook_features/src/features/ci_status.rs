@@ -208,22 +208,19 @@ async fn maybe_add_ci_failure_comment(
         }
 
         // excerpt
-        let text = full_text
+        let mut start = full_text.len().saturating_sub(100_000); // bytes
+        while !full_text.is_char_boundary(start) {
+            start += 1;
+        }
+        let text = full_text[start..]
             .lines()
             .rev()
-            .take(500) // lines
+            .take(1_000) // lines
             .collect::<Vec<_>>()
             .into_iter()
             .rev()
             .collect::<Vec<_>>()
-            .join("\n")
-            .chars()
-            .rev()
-            .take(20_000) // unicode chars
-            .collect::<Vec<_>>()
-            .into_iter()
-            .rev()
-            .collect::<String>();
+            .join("\n");
 
         let llm_reason = get_llm_reason(&text, &run.name, &ctx.llm_token)
             .await
