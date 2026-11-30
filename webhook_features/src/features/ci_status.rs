@@ -292,6 +292,7 @@ Classify the primary cause using exactly one of these categories:
 - functional_test_fail: A functional or integration test failure.
 - lint_fail: A failure in a lint check.
 - tidy_fail: A clang-tidy or dependency-tidy check failure.
+- iwyu_fail: An Include-What-You-Use check failure.
 - other_fail: Another identifiable CI failure that does not fit the categories above.
 - unknown_ci_fail: The log tail does not provide enough evidence to identify the cause.
 
