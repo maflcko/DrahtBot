@@ -334,41 +334,41 @@ async fn spam_pr_heuristic(
             issues_api.create_comment(pr_number, text).await?;
         }
     }
-    let some_commits = pulls_api
-        .pr_commits(pr_number)
-        .per_page(9)
-        .send()
-        .await?
-        .items;
-    if all_files.len() >= 17
-        || some_commits.iter().any(|c| {
-            let ct = |m| c.commit.message.contains(m);
-            ct("Claude ")
-        })
-        || all_files.iter().any(|f| {
-            let sw = |p| f.filename.starts_with(p);
-            let ct = |p| f.filename.contains(p);
-            sw("README.md")
-            || sw("INSTALL.md")
-            || ct("CONTRIBUTING")
-            || ct("LICENSE")
-            || ct(".devcontainer/devcontainer.json")
-            || ct("SECURITY")
-            || ct("FUNDING")
-              // Must include trailing slash,
-              // also re-triggers on the above "archived check":
-            || sw("doc/release-notes/")
-        })
-        || all_files.is_empty()
-        || all_files
-            .iter()
-            .all(|f| f.status == DiffEntryStatus::Removed)
-        || all_files.iter().all(|f| f.status == DiffEntryStatus::Added)
-        || all_files
-            .iter()
-            .any(|f| f.filename.starts_with(".github") && f.status == DiffEntryStatus::Added)
-    {
-        if is_unvouched_author {
+    if is_unvouched_author {
+        let some_commits = pulls_api
+            .pr_commits(pr_number)
+            .per_page(9)
+            .send()
+            .await?
+            .items;
+        if all_files.len() >= 17
+            || some_commits.iter().any(|c| {
+                let ct = |m| c.commit.message.contains(m);
+                ct("Claude ")
+            })
+            || all_files.iter().any(|f| {
+                let sw = |p| f.filename.starts_with(p);
+                let ct = |p| f.filename.contains(p);
+                sw("README.md")
+                    || sw("INSTALL.md")
+                    || ct("CONTRIBUTING")
+                    || ct("LICENSE")
+                    || ct(".devcontainer/devcontainer.json")
+                    || ct("SECURITY")
+                    || ct("FUNDING")
+                    // Must include trailing slash,
+                    // also re-triggers on the above "archived check":
+                    || sw("doc/release-notes/")
+            })
+            || all_files.is_empty()
+            || all_files
+                .iter()
+                .all(|f| f.status == DiffEntryStatus::Removed)
+            || all_files.iter().all(|f| f.status == DiffEntryStatus::Added)
+            || all_files
+                .iter()
+                .any(|f| f.filename.starts_with(".github") && f.status == DiffEntryStatus::Added)
+        {
             let reason = r#"
 ♻️ Automatically closing for now based on heuristics. Please leave a comment, if this was erroneous.
 Generally, please focus on creating high-quality, original content that demonstrates a clear
