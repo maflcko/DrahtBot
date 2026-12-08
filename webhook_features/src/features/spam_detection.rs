@@ -335,32 +335,20 @@ async fn spam_pr_heuristic(
         }
     }
     if is_unvouched_author {
-        let some_commits = pulls_api
-            .pr_commits(pr_number)
-            .per_page(9)
-            .send()
-            .await?
-            .items;
-        if all_files.len() >= 17
-            || some_commits.iter().any(|c| {
-                let ct = |m| c.commit.message.contains(m);
-                ct("Claude ")
-            })
-            || all_files.iter().any(|f| {
-                let sw = |p| f.filename.starts_with(p);
-                let ct = |p| f.filename.contains(p);
-                sw("README.md")
-                    || sw("INSTALL.md")
-                    || ct("CONTRIBUTING")
-                    || ct("LICENSE")
-                    || ct(".devcontainer/devcontainer.json")
-                    || ct("SECURITY")
-                    || ct("FUNDING")
-                    // Must include trailing slash,
-                    // also re-triggers on the above "archived check":
-                    || sw("doc/release-notes/")
-            })
-            || all_files.is_empty()
+        if all_files.iter().any(|f| {
+            let sw = |p| f.filename.starts_with(p);
+            let ct = |p| f.filename.contains(p);
+            sw("README.md")
+                || sw("INSTALL.md")
+                || ct("CONTRIBUTING")
+                || ct("LICENSE")
+                || ct(".devcontainer/devcontainer.json")
+                || ct("SECURITY")
+                || ct("FUNDING")
+                // Must include trailing slash,
+                // also re-triggers on the above "archived check":
+                || sw("doc/release-notes/")
+        }) || all_files.is_empty()
             || all_files
                 .iter()
                 .all(|f| f.status == DiffEntryStatus::Removed)
@@ -376,6 +364,27 @@ understanding of the project's requirements and goals.
 
 📝 Moderators: If this is spam, please replace the title with `.`, so that the thread does not appear in
 search results.
+"#;
+            if !dry_run {
+                issues_api.create_comment(pr_number, reason).await?;
+                issues_api
+                    .update(pr_number)
+                    .state(octocrab::models::IssueState::Closed)
+                    .send()
+                    .await?;
+            }
+        } else {
+            let reason = r#"
+🌊 Thanks, but closing for now. Due to a general flood of pull requests, review may take a long time.
+To have this pull request considered for reopening, please read [CONTRIBUTING.md](https://github.com/bitcoin/bitcoin/blob/master/CONTRIBUTING.md),
+including the code review section, and the [AI policy](https://github.com/bitcoin/bitcoin/blob/master/doc/AI_POLICY.md).
+Then leave a comment confirming you understand and followed them.
+
+If reviewers find this change worthwhile, they will reply here and reopen this pull request within
+the next few days.
+
+Generally, please focus on creating high-quality, original content that demonstrates a clear
+understanding of the project's requirements and goals.
 "#;
             if !dry_run {
                 issues_api.create_comment(pr_number, reason).await?;
