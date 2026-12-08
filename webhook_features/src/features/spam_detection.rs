@@ -326,7 +326,17 @@ async fn spam_pr_heuristic(
             issues_api.create_comment(pr_number, text).await?;
         }
     }
+    let some_commits = pulls_api
+        .pr_commits(pr_number)
+        .per_page(9)
+        .send()
+        .await?
+        .items;
     if all_files.len() >= 17
+        || some_commits.iter().any(|c| {
+            let ct = |m| c.commit.message.contains(m);
+            ct("Claude ")
+        })
         || all_files.iter().any(|f| {
             let sw = |p| f.filename.starts_with(p);
             let ct = |p| f.filename.contains(p);
