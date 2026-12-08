@@ -378,7 +378,9 @@ search results.
 🌊 Thanks, but closing for now. Due to a general flood of pull requests, review may take a long time.
 To have this pull request considered for reopening, please read [CONTRIBUTING.md](https://github.com/bitcoin/bitcoin/blob/master/CONTRIBUTING.md),
 including the code review section, and the [AI policy](https://github.com/bitcoin/bitcoin/blob/master/doc/AI_POLICY.md).
+
 Then leave a comment confirming you understand and followed them.
+Also, it would help to know why you decided to open this PR (did you encounter a bug? find an open issue in the repo?), how you reviewed the code, what you personally understand about it, and how you tested it before and after the change.
 
 If reviewers find this change worthwhile, they will reply here and reopen this pull request within
 the next few days.
