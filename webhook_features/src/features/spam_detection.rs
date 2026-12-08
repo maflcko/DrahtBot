@@ -67,6 +67,12 @@ impl Feature for SpamDetectionFeature {
                 let pr_number = payload["number"]
                     .as_u64()
                     .ok_or(DrahtBotError::KeyNotFound)?;
+                let is_unvouched_author = matches!(
+                    payload["pull_request"]["author_association"]
+                        .as_str()
+                        .ok_or(DrahtBotError::KeyNotFound)?,
+                    "FIRST_TIMER" | "FIRST_TIME_CONTRIBUTOR" | "MANNEQUIN" | "NONE"
+                );
                 let title = payload["pull_request"]["title"]
                     .as_str()
                     .ok_or(DrahtBotError::KeyNotFound)?;
@@ -79,6 +85,7 @@ impl Feature for SpamDetectionFeature {
                         &issues_api,
                         &pulls_api,
                         pr_number,
+                        is_unvouched_author,
                         ctx.dry_run,
                     )
                     .await?;
@@ -312,6 +319,7 @@ async fn spam_pr_heuristic(
     issues_api: &octocrab::issues::IssueHandler<'_>,
     pulls_api: &octocrab::pulls::PullRequestHandler<'_>,
     pr_number: u64,
+    is_unvouched_author: bool,
     dry_run: bool,
 ) -> Result<()> {
     let all_files = github
@@ -360,10 +368,7 @@ async fn spam_pr_heuristic(
             .iter()
             .any(|f| f.filename.starts_with(".github") && f.status == DiffEntryStatus::Added)
     {
-        let pull_request = pulls_api.get(pr_number).await?;
-        if [FirstTimer, FirstTimeContributor, Mannequin, None]
-            .contains(&pull_request.author_association.unwrap())
-        {
+        if is_unvouched_author {
             let reason = r#"
 ♻️ Automatically closing for now based on heuristics. Please leave a comment, if this was erroneous.
 Generally, please focus on creating high-quality, original content that demonstrates a clear
@@ -386,10 +391,7 @@ search results.
         .iter()
         .any(|f| f.filename.starts_with("src/qt/locale/bitcoin_"))
     {
-        let pull_request = pulls_api.get(pr_number).await?;
-        if [FirstTimer, FirstTimeContributor, Mannequin, None]
-            .contains(&pull_request.author_association.unwrap())
-        {
+        if is_unvouched_author {
             let reason = r#"
 🌐 Thanks for the translation change. However, translations should not be submitted as pull
 requests. Please see Translation Process for more information on helping with translations:
